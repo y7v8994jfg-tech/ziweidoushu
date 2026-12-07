@@ -87,7 +87,9 @@ export default function PalaceCell({
   const luckyStars = stars.filter(s => s.type === 'lucky');
   const shaStars = stars.filter(s => s.type === 'sha');
   const minorStars = stars.filter(s => s.type === 'minor');
-  const showBg = isSelected || isSanFang;
+  // 四化背景色：选中宫、三方四正、或有飞星四化落入的宫位 都显示背景色
+  const hasOverlay = stars.some(s => overlayStarSiHua?.[s.name]);
+  const showBg = isSelected || isSanFang || hasOverlay;
 
   return (
     <motion.div
@@ -163,9 +165,11 @@ export default function PalaceCell({
             >
               <span className={clsx(
                 'text-[13px] leading-tight font-bold tracking-tight cursor-pointer hover:brightness-125 transition-all',
-                star.siHua && showBg
-                  ? SIHUA_STAR_BG[star.siHua]
-                  : (star.brightness === 'bright' ? 'text-amber-300' : star.brightness === 'dim' ? 'text-amber-700/80' : 'text-amber-500'),
+                overlaySiHua
+                  ? SIHUA_STAR_BG[overlaySiHua]
+                  : star.siHua && showBg
+                    ? SIHUA_STAR_BG[star.siHua]
+                    : (star.brightness === 'bright' ? 'text-amber-300' : star.brightness === 'dim' ? 'text-amber-700/80' : 'text-amber-500'),
               )}>
                 {star.name}
               </span>
@@ -194,7 +198,9 @@ export default function PalaceCell({
             return (
               <span key={s.name} className={clsx(
                 'inline-flex items-center text-[9px] leading-tight',
-                s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-sky-500/70',
+                overlaySiHua
+                  ? SIHUA_STAR_BG[overlaySiHua]
+                  : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-sky-500/70',
               )}>
                 {s.name}
                 {s.siHua && <SiHuaBadge siHua={s.siHua} />}
@@ -218,28 +224,38 @@ export default function PalaceCell({
       {/* 煞星 */}
       {shaStars.length > 0 && (
         <div className="flex flex-wrap gap-x-1">
-          {shaStars.map(s => (
-            <span key={s.name} className={clsx(
-              'text-[9px] leading-tight',
-              s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-red-500/60',
-            )}>
-              {s.name}{s.siHua && <SiHuaBadge siHua={s.siHua} />}
-            </span>
-          ))}
+          {shaStars.map(s => {
+            const ovl = overlayStarSiHua?.[s.name];
+            return (
+              <span key={s.name} className={clsx(
+                'text-[9px] leading-tight',
+                ovl
+                  ? SIHUA_STAR_BG[ovl]
+                  : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-red-500/60',
+              )}>
+                {s.name}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} />}
+              </span>
+            );
+          })}
         </div>
       )}
 
       {/* 杂曜 */}
       {minorStars.length > 0 && (
         <div className="flex flex-wrap gap-x-1">
-          {minorStars.map(s => (
-            <span key={s.name} className={clsx(
-              'text-[9px] leading-tight',
-              s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : '',
-            )} style={!(s.siHua && showBg) ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}>
-              {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{s.siHua && <SiHuaBadge siHua={s.siHua} />}
-            </span>
-          ))}
+          {minorStars.map(s => {
+            const ovl = overlayStarSiHua?.[s.name];
+            return (
+              <span key={s.name} className={clsx(
+                'text-[9px] leading-tight',
+                ovl
+                  ? SIHUA_STAR_BG[ovl]
+                  : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : '',
+              )} style={!ovl && !(s.siHua && showBg) ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}>
+                {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} />}
+              </span>
+            );
+          })}
         </div>
       )}
 
