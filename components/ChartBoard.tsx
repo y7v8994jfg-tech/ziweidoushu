@@ -61,9 +61,15 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   const palaceMap: Record<number, Palace> = {};
   chart.palaces.forEach(p => { palaceMap[p.branch] = p; });
 
-  // 计算当前叠加四化数据（大限、流年、或选中宫位的飞星四化）
+  // 计算当前叠加四化数据：点击宫位→该宫天干飞四化（所有视图通用）；未点击→自动显示大限/流年四化
   const currentDx = chart.daXians[chart.currentDaXianIndex];
   const overlayData: Record<string, string> = (() => {
+    // 优先：点击了宫位 → 该宫天干飞四化（本命/大限/流年通用）
+    if (selectedBranch !== null) {
+      const selPalace = palaceMap[selectedBranch];
+      if (selPalace) return buildSiHuaOverlay(selPalace.stem);
+    }
+    // 未点击时的默认四化
     if (timeView === 'daxian' && currentDx) {
       const dxPalace = chart.palaces.find(p => p.branch === currentDx.palaceBranch);
       if (dxPalace) return buildSiHuaOverlay(dxPalace.stem);
@@ -71,14 +77,22 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
     if (timeView === 'liunian') {
       return buildSiHuaOverlay(getYearStemIndex(liunianYear));
     }
-    // 明盘视图：选中宫位时显示该宫位天干的飞星四化
-    if (selectedBranch !== null) {
-      const selPalace = palaceMap[selectedBranch];
-      if (selPalace) return buildSiHuaOverlay(selPalace.stem);
-    }
     return {};
   })();
-  const overlayLabel = timeView === 'daxian' ? '限' : timeView === 'liunian' ? '年' : (selectedBranch !== null && timeView === 'mingpan' ? '飞' : undefined);
+  // 标签：点击→"飞·天干"，大限默认→"限·天干"，流年默认→"年·天干"
+  let overlayLabel: string | undefined;
+  if (selectedBranch !== null) {
+    const selPalace = palaceMap[selectedBranch];
+    if (selPalace) overlayLabel = `飞·${STEMS[selPalace.stem]}`;
+  }
+  if (!overlayLabel && timeView === 'daxian' && currentDx) {
+    const dxPalace = chart.palaces.find(p => p.branch === currentDx.palaceBranch);
+    if (dxPalace) overlayLabel = `限·${STEMS[dxPalace.stem]}`;
+  }
+  if (!overlayLabel && timeView === 'liunian') {
+    const yi = getYearStemIndex(liunianYear);
+    overlayLabel = `年·${STEMS[yi]}`;
+  }
 
   // 十二神煞只在展示层计算：岁前/将前按当前视图支，博士始终按生年干与性别。
   const shierShenAnchor = timeView === 'liunian'
