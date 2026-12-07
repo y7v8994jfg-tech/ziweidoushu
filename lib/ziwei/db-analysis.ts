@@ -52,3 +52,18 @@ export const TOPIC_LABEL: Record<TopicKey, string> = {
  * 此处置空；知识库 SEO 页因 `exists=false` 生成 0 条静态详情路由，但列表框架仍可运行。
  */
 export const STAR_DB: Record<string, unknown> = {};
+
+export const PALACE_ROLES: Record<string, string> = {
+  '命宫': '整体命格与自我',
+  '兄弟宫': '兄弟合伙与手足',
+  '夫妻宫': '感情婚姻',
+  '子女宫': '子女缘分与下属',
+  '财帛宫': '财运收入',
+  '疾厄宫': '健康状况',
+  '迁移宫': '外出机遇与人际',
+  '交友宫': '朋友圈与贵人',
+  '官禄宫': '事业成就',
+  '田宅宫': '不动产与家庭',
+  '福德宫': '精神享受与福分',
+  '父母宫': '父母长辈与文书',
+};
