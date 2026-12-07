@@ -61,7 +61,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   const palaceMap: Record<number, Palace> = {};
   chart.palaces.forEach(p => { palaceMap[p.branch] = p; });
 
-  // 计算当前叠加四化数据（大限或流年）
+  // 计算当前叠加四化数据（大限、流年、或选中宫位的飞星四化）
   const currentDx = chart.daXians[chart.currentDaXianIndex];
   const overlayData: Record<string, string> = (() => {
     if (timeView === 'daxian' && currentDx) {
@@ -71,9 +71,14 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
     if (timeView === 'liunian') {
       return buildSiHuaOverlay(getYearStemIndex(liunianYear));
     }
+    // 明盘视图：选中宫位时显示该宫位天干的飞星四化
+    if (selectedBranch !== null) {
+      const selPalace = palaceMap[selectedBranch];
+      if (selPalace) return buildSiHuaOverlay(selPalace.stem);
+    }
     return {};
   })();
-  const overlayLabel = timeView === 'daxian' ? '限' : timeView === 'liunian' ? '年' : undefined;
+  const overlayLabel = timeView === 'daxian' ? '限' : timeView === 'liunian' ? '年' : (selectedBranch !== null && timeView === 'mingpan' ? '飞' : undefined);
 
   // 十二神煞只在展示层计算：岁前/将前按当前视图支，博士始终按生年干与性别。
   const shierShenAnchor = timeView === 'liunian'
