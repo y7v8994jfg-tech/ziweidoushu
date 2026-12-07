@@ -28,10 +28,26 @@ interface PalaceCellProps {
 
 const SIHUA_STYLES: Record<string, string> = {
   '禄': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  '权': 'text-blue-400 bg-blue-500/10 border-blue-500/30',
-  '科': 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
+  '权': 'text-purple-400 bg-purple-500/10 border-purple-500/30',
+  '科': 'text-blue-400 bg-blue-500/10 border-blue-500/30',
   '忌': 'text-red-400 bg-red-500/10 border-red-500/30',
 };
+
+/** 选中宫位时，星名文字背景色（四化飞星） */
+const SIHUA_STAR_BG: Record<string, string> = {
+  '禄': 'bg-emerald-500/25 text-emerald-200 rounded px-1',
+  '权': 'bg-purple-500/25 text-purple-200 rounded px-1',
+  '科': 'bg-blue-500/25 text-blue-200 rounded px-1',
+  '忌': 'bg-red-500/25 text-red-200 rounded px-1',
+};
+
+/** 生成星名 span 的 className（含四化背景高亮） */
+function starCls(baseCls: string, siHua: string | undefined, showBg: boolean): string {
+  if (siHua && showBg) {
+    return clsx(baseCls, SIHUA_STAR_BG[siHua] || '');
+  }
+  return baseCls;
+}
 
 const SiHuaBadge = ({
   siHua,
@@ -71,6 +87,7 @@ export default function PalaceCell({
   const luckyStars = stars.filter(s => s.type === 'lucky');
   const shaStars = stars.filter(s => s.type === 'sha');
   const minorStars = stars.filter(s => s.type === 'minor');
+  const showBg = isSelected || isSanFang;
 
   return (
     <motion.div
@@ -146,7 +163,9 @@ export default function PalaceCell({
             >
               <span className={clsx(
                 'text-[13px] leading-tight font-bold tracking-tight cursor-pointer hover:brightness-125 transition-all',
-                star.brightness === 'bright' ? 'text-amber-300' : star.brightness === 'dim' ? 'text-amber-700/80' : 'text-amber-500',
+                star.siHua && showBg
+                  ? SIHUA_STAR_BG[star.siHua]
+                  : (star.brightness === 'bright' ? 'text-amber-300' : star.brightness === 'dim' ? 'text-amber-700/80' : 'text-amber-500'),
               )}>
                 {star.name}
               </span>
@@ -173,7 +192,10 @@ export default function PalaceCell({
           {luckyStars.map(s => {
             const overlaySiHua = overlayStarSiHua?.[s.name];
             return (
-              <span key={s.name} className="inline-flex items-center text-[9px] text-sky-500/70 leading-tight">
+              <span key={s.name} className={clsx(
+                'inline-flex items-center text-[9px] leading-tight',
+                s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-sky-500/70',
+              )}>
                 {s.name}
                 {s.siHua && <SiHuaBadge siHua={s.siHua} />}
                 {overlaySiHua && (
@@ -197,7 +219,10 @@ export default function PalaceCell({
       {shaStars.length > 0 && (
         <div className="flex flex-wrap gap-x-1">
           {shaStars.map(s => (
-            <span key={s.name} className="text-[9px] text-red-500/60 leading-tight">
+            <span key={s.name} className={clsx(
+              'text-[9px] leading-tight',
+              s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-red-500/60',
+            )}>
               {s.name}{s.siHua && <SiHuaBadge siHua={s.siHua} />}
             </span>
           ))}
@@ -208,7 +233,10 @@ export default function PalaceCell({
       {minorStars.length > 0 && (
         <div className="flex flex-wrap gap-x-1">
           {minorStars.map(s => (
-            <span key={s.name} className="text-[9px] leading-tight" style={{ color: 'var(--t-faint)', opacity: 0.75 }}>
+            <span key={s.name} className={clsx(
+              'text-[9px] leading-tight',
+              s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : '',
+            )} style={!(s.siHua && showBg) ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}>
               {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{s.siHua && <SiHuaBadge siHua={s.siHua} />}
             </span>
           ))}
