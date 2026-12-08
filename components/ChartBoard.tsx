@@ -2,10 +2,10 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/lib/ziwei/types';
-import { BRANCHES, STEMS } from '@/lib/ziwei/constants';
+import { BRANCHES, STEMS, PALACE_NAMES_ORDER } from '@/lib/ziwei/constants';
 import { boshiShenName, jiangQianShenName, suiQianShenName } from '@/lib/ziwei/shier-shen';
 import PalaceCell from './PalaceCell';
-import TimeNav, { type TimeView, getYearStemIndex, buildSiHuaOverlay } from './TimeNav';
+import TimeNav, { type TimeView, getYearStemIndex, getYearBranch, buildSiHuaOverlay } from './TimeNav';
 
 interface ChartBoardProps {
   chart: ZiweiChart;
@@ -57,6 +57,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
   const [timeView, setTimeView] = useState<TimeView>('mingpan');
   const [liunianYear, setLiunianYear] = useState<number>(new Date().getFullYear());
+  const [daXianIndex, setDaXianIndex] = useState<number>(chart.currentDaXianIndex >= 0 ? chart.currentDaXianIndex : 0);
 
   const palaceMap: Record<number, Palace> = {};
   chart.palaces.forEach(p => { palaceMap[p.branch] = p; });
@@ -114,6 +115,25 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   const sanFangBranches = selectedBranch !== null ? getSanFangSiZheng(selectedBranch) : null;
   const sanFangSet = sanFangBranches ? new Set(sanFangBranches) : null;
 
+  // 宫位叠加：大限/流年命宫 → 各宫位对应的十二宫名
+  const getPalaceOverlay = (B: number): Record<number, string> => {
+    const overlays: Record<number, string> = {};
+    for (let b = 0; b < 12; b++) {
+      overlays[b] = PALACE_NAMES_ORDER[(b - B + 12) % 12];
+    }
+    return overlays;
+  };
+  let palaceOverlays: Record<number, string> | null = null;
+  let overlayPrefix = '';
+  if (timeView === 'daxian' && chart.daXians && daXianIndex < chart.daXians.length) {
+    const dx = chart.daXians[daXianIndex];
+    palaceOverlays = getPalaceOverlay(dx.palaceBranch);
+    overlayPrefix = '限·';
+  } else if (timeView === 'liunian') {
+    palaceOverlays = getPalaceOverlay(getYearBranch(liunianYear));
+    overlayPrefix = '年·';
+  }
+
   return (
     <div className="w-full select-none">
       {/* 时间导航轴 */}
@@ -121,8 +141,10 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         chart={chart}
         view={timeView}
         liunianYear={liunianYear}
+        daXianIndex={daXianIndex}
         onViewChange={setTimeView}
         onYearChange={setLiunianYear}
+        onDaXianChange={setDaXianIndex}
       />
 
       {/* 命盘标题 */}
@@ -172,6 +194,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                 overlayStarSiHua={Object.keys(overlayData).length > 0 ? overlayData : undefined}
                 overlayLabel={overlayLabel}
                 onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, timeView)}
+                overlayPalaceName={palaceOverlays ? overlayPrefix + palaceOverlays[branch] : undefined}
               />
             </div>
           );
@@ -198,8 +221,8 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             </div>
           </div>
 
-          {chart.currentDaXianIndex >= 0 && (() => {
-            const dx = chart.daXians[chart.currentDaXianIndex];
+          {chart.daXians && daXianIndex < chart.daXians.length && (() => {
+            const dx = chart.daXians[daXianIndex];
             return (
               <div className="border border-purple-500/30 rounded-lg px-3 py-1.5 text-center"
                 style={{ background: 'rgba(147,51,234,0.06)' }}>
