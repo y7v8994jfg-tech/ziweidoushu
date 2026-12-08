@@ -9,13 +9,20 @@ interface TimeNavProps {
   chart: ZiweiChart;
   view: TimeView;
   liunianYear: number;
+  daXianIndex: number;
   onViewChange: (view: TimeView) => void;
   onYearChange: (year: number) => void;
+  onDaXianChange: (index: number) => void;
 }
 
 /** 由年份计算天干索引 (0-9) */
 export function getYearStemIndex(year: number): number {
   return ((year - 4) % 10 + 10) % 10;
+}
+
+/** 由年份计算地支索引 (0-11) — 流年命宫 */
+export function getYearBranch(year: number): number {
+  return ((year - 4) % 12 + 12) % 12;
 }
 
 /** 根据天干索引返回四化映射：starName → SiHua */
@@ -41,10 +48,12 @@ export default function TimeNav({
   chart,
   view,
   liunianYear,
+  daXianIndex,
   onViewChange,
   onYearChange,
+  onDaXianChange,
 }: TimeNavProps) {
-  const currentDx = chart.daXians[chart.currentDaXianIndex];
+  const currentDx = chart.daXians[daXianIndex];
 
   // 计算当前叠加四化信息
   const getOverlayInfo = (): { stemName: string; overlay: Record<string, string> } | null => {
@@ -88,13 +97,42 @@ export default function TimeNav({
           本命
         </TabButton>
 
-        {/* 大限 */}
-        <TabButton
-          active={view === 'daxian'}
-          onClick={() => onViewChange('daxian')}
+        {/* 大限 — 含期数切换 */}
+        <div
+          className="relative flex-1 flex items-center justify-center rounded-lg py-1.5 gap-1 transition-all duration-200"
+          style={{
+            background: view === 'daxian'
+              ? 'rgba(212,168,67,0.12)'
+              : 'transparent',
+            border: view === 'daxian'
+              ? '1px solid rgba(212,168,67,0.25)'
+              : '1px solid transparent',
+          }}
         >
-          {currentDx ? `大限 ${currentDx.startAge}–${currentDx.endAge}` : '大限'}
-        </TabButton>
+          {/* 大限 ‹ */}
+          <button
+            onClick={e => { e.stopPropagation(); onDaXianChange(daXianIndex - 1); if (view !== 'daxian') onViewChange('daxian'); }}
+            className="text-[9px] w-4 h-4 flex items-center justify-center rounded"
+            style={{ color: 'var(--t-faint)' }}
+          >
+            ‹
+          </button>
+          <button
+            onClick={() => onViewChange('daxian')}
+            className="text-[10px] font-medium flex-1 text-center"
+            style={{ color: view === 'daxian' ? 'var(--t-gold)' : 'var(--t-faint)' }}
+          >
+            {currentDx ? `大限 ${currentDx.startAge}–${currentDx.endAge}` : '大限'}
+          </button>
+          {/* 大限 › */}
+          <button
+            onClick={e => { e.stopPropagation(); onDaXianChange(daXianIndex + 1); if (view !== 'daxian') onViewChange('daxian'); }}
+            className="text-[9px] w-4 h-4 flex items-center justify-center rounded"
+            style={{ color: 'var(--t-faint)' }}
+          >
+            ›
+          </button>
+        </div>
 
         {/* 流年 — 含年份切换 */}
         <div
