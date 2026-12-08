@@ -24,6 +24,8 @@ interface PalaceCellProps {
   overlayLabel?: string;
   /** 点击叠加四化 badge 回调 */
   onSiHuaClick?: (starName: string, siHua: string) => void;
+  /** 叠加宫名：大限/流年的十二宫名（如 '限·命'、'年·兄'） */
+  overlayPalaceName?: string;
 }
 
 const SIHUA_STYLES: Record<string, string> = {
@@ -78,7 +80,7 @@ const SiHuaBadge = ({
 
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, delay = 0,
-  overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen,
+  overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen, overlayPalaceName,
 }: PalaceCellProps) {
   const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
@@ -268,6 +270,19 @@ export default function PalaceCell({
           <span data-shier-shen="boshi" className="text-violet-500/70">{shierShen.boshi}</span>
           <span data-shier-shen="jiangQian">{shierShen.jiangQian}</span>
           <span data-shier-shen="suiQian">{shierShen.suiQian}</span>
+        </div>
+      )}
+
+      {/* 叠加宫名（大限/流年） */}
+      {overlayPalaceName && (
+        <div className="mt-0.5 pt-0.5" style={{ borderTop: '1px dotted var(--t-border)' }}>
+          <span className="text-[8px] px-1 rounded" style={{
+            color: 'var(--t-gold)',
+            background: 'rgba(212,168,67,0.08)',
+            border: '1px solid rgba(212,168,67,0.2)',
+          }}>
+            {overlayPalaceName}
+          </span>
         </div>
       )}
 
