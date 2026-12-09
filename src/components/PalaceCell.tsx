@@ -30,6 +30,8 @@ interface PalaceCellProps {
   birthYear?: number;
   /** 大限覆盖的10个宫位→对应公历年份的映射，仅在大限视图中传 */
   dxYearMap?: Record<number, number>;
+  /** 流年视图：显示该宫位对应流月月份 */
+  liuMonth?: boolean;
 }
 
 const SIHUA_STYLES: Record<string, string> = {
@@ -85,7 +87,7 @@ const SiHuaBadge = ({
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, delay = 0,
   overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen, overlayPalaceName,
-  birthYear, dxYearMap,
+  birthYear, dxYearMap, liuMonth,
 }: PalaceCellProps) {
   const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
@@ -280,7 +282,7 @@ export default function PalaceCell({
       )}
 
       {/* 叠加宫名 + 大限年份标注（仅大限覆盖的10宫显示） */}
-      {(overlayPalaceName || dxYearMap?.[branch] !== undefined) && (
+      {(overlayPalaceName || dxYearMap?.[branch] !== undefined || liuMonth) && (
         <div className="mt-0.5 pt-0.5 flex items-center gap-1" style={{ borderTop: '1px dotted var(--t-border)' }}>
           {overlayPalaceName && (
             <span className="text-[8px] px-1 rounded" style={{
@@ -298,6 +300,15 @@ export default function PalaceCell({
               border: `1px solid ${isCurrentDaXian ? 'rgba(147,51,234,0.3)' : 'rgba(147,51,234,0.15)'}`,
             }}>
               {dxYearMap![branch]}{birthYear ? ` ${dxYearMap![branch] - birthYear + 1}岁` : ''}
+            </span>
+          )}
+          {liuMonth && (
+            <span className="text-[8px] px-1 rounded" style={{
+              color: '#38bdf8',
+              background: 'rgba(56,189,248,0.08)',
+              border: '1px solid rgba(56,189,248,0.2)',
+            }}>
+              {(branch - 2 + 12) % 12 + 1}月
             </span>
           )}
         </div>
