@@ -28,8 +28,10 @@ interface PalaceCellProps {
   overlayPalaceName?: string;
   /** 出生年份（公历），用于将大限虚岁转换为公历年份 */
   birthYear?: number;
-  /** 大限覆盖的公历年份范围（如 '1985~1994'），仅在大限视图中传 */
-  daxianYearLabel?: string;
+  /** 大限起始公历年份（如 2023），仅在大限视图中传 */
+  currentDxStartYear?: number;
+  /** 大限起始宫支索引（如 卯=3），用于计算各宫位对应年份 */
+  currentDxBranch?: number;
 }
 
 const SIHUA_STYLES: Record<string, string> = {
@@ -85,16 +87,10 @@ const SiHuaBadge = ({
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, delay = 0,
   overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen, overlayPalaceName,
-  birthYear, daxianYearLabel,
+  birthYear, currentDxStartYear, currentDxBranch,
 }: PalaceCellProps) {
   const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
-
-  // 大限虚岁 → 公历年份
-  let daXianYears: string | null = null;
-  if (daXianAge && birthYear) {
-    daXianYears = `${birthYear + daXianAge[0] - 1}–${birthYear + daXianAge[1] - 1}`;
-  }
 
   const majorStars = stars.filter(s => s.type === 'major');
   const luckyStars = stars.filter(s => s.type === 'lucky');
@@ -140,9 +136,6 @@ export default function PalaceCell({
           style={!isCurrentDaXian ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}
         >
           <div>{daXianAge[0]}–{daXianAge[1]}岁</div>
-          {daXianYears && (
-            <div className="text-[8px] opacity-90">{daXianYears}</div>
-          )}
         </div>
       )}
 
@@ -288,7 +281,7 @@ export default function PalaceCell({
       )}
 
       {/* 叠加宫名 + 大限年份标注（大限/流年） */}
-      {(overlayPalaceName || daxianYearLabel) && (
+      {(overlayPalaceName || (currentDxStartYear !== undefined && currentDxBranch !== undefined)) && (
         <div className="mt-0.5 pt-0.5 flex items-center gap-1" style={{ borderTop: '1px dotted var(--t-border)' }}>
           {overlayPalaceName && (
             <span className="text-[8px] px-1 rounded" style={{
@@ -299,15 +292,18 @@ export default function PalaceCell({
               {overlayPalaceName}
             </span>
           )}
-          {daxianYearLabel && isCurrentDaXian && (
-            <span className="text-[8px] px-1 rounded font-mono" style={{
-              color: '#c084fc',
-              background: 'rgba(147,51,234,0.10)',
-              border: '1px solid rgba(147,51,234,0.3)',
-            }}>
-              {daxianYearLabel}
-            </span>
-          )}
+          {currentDxStartYear !== undefined && currentDxBranch !== undefined && (() => {
+            const offset = (branch - currentDxBranch + 12) % 12;
+            return (
+              <span className="text-[8px] px-1 rounded font-mono" style={{
+                color: isCurrentDaXian ? '#c084fc' : '#9089a7',
+                background: isCurrentDaXian ? 'rgba(147,51,234,0.10)' : 'rgba(147,51,234,0.05)',
+                border: `1px solid ${isCurrentDaXian ? 'rgba(147,51,234,0.3)' : 'rgba(147,51,234,0.15)'}`,
+              }}>
+                {currentDxStartYear + offset}
+              </span>
+            );
+          })()}
         </div>
       )}
 
