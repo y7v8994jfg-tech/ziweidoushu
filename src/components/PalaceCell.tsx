@@ -28,10 +28,8 @@ interface PalaceCellProps {
   overlayPalaceName?: string;
   /** 出生年份（公历），用于将大限虚岁转换为公历年份 */
   birthYear?: number;
-  /** 大限起始公历年份（如 2023），仅在大限视图中传 */
-  currentDxStartYear?: number;
-  /** 大限起始宫支索引（如 卯=3），用于计算各宫位对应年份 */
-  currentDxBranch?: number;
+  /** 大限覆盖的10个宫位→对应公历年份的映射，仅在大限视图中传 */
+  dxYearMap?: Record<number, number>;
 }
 
 const SIHUA_STYLES: Record<string, string> = {
@@ -87,7 +85,7 @@ const SiHuaBadge = ({
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, delay = 0,
   overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen, overlayPalaceName,
-  birthYear, currentDxStartYear, currentDxBranch,
+  birthYear, dxYearMap,
 }: PalaceCellProps) {
   const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
@@ -280,8 +278,8 @@ export default function PalaceCell({
         </div>
       )}
 
-      {/* 叠加宫名 + 大限年份标注（大限/流年） */}
-      {(overlayPalaceName || (currentDxStartYear !== undefined && currentDxBranch !== undefined)) && (
+      {/* 叠加宫名 + 大限年份标注（仅大限覆盖的10宫显示） */}
+      {(overlayPalaceName || dxYearMap?.[branch] !== undefined) && (
         <div className="mt-0.5 pt-0.5 flex items-center gap-1" style={{ borderTop: '1px dotted var(--t-border)' }}>
           {overlayPalaceName && (
             <span className="text-[8px] px-1 rounded" style={{
@@ -292,18 +290,15 @@ export default function PalaceCell({
               {overlayPalaceName}
             </span>
           )}
-          {currentDxStartYear !== undefined && currentDxBranch !== undefined && (() => {
-            const offset = (branch - currentDxBranch + 12) % 12;
-            return (
-              <span className="text-[8px] px-1 rounded font-mono" style={{
-                color: isCurrentDaXian ? '#c084fc' : '#9089a7',
-                background: isCurrentDaXian ? 'rgba(147,51,234,0.10)' : 'rgba(147,51,234,0.05)',
-                border: `1px solid ${isCurrentDaXian ? 'rgba(147,51,234,0.3)' : 'rgba(147,51,234,0.15)'}`,
-              }}>
-                {currentDxStartYear + offset}
-              </span>
-            );
-          })()}
+          {dxYearMap?.[branch] !== undefined && (
+            <span className="text-[8px] px-1 rounded font-mono" style={{
+              color: isCurrentDaXian ? '#c084fc' : '#9089a7',
+              background: isCurrentDaXian ? 'rgba(147,51,234,0.10)' : 'rgba(147,51,234,0.05)',
+              border: `1px solid ${isCurrentDaXian ? 'rgba(147,51,234,0.3)' : 'rgba(147,51,234,0.15)'}`,
+            }}>
+              {dxYearMap![branch]}
+            </span>
+          )}
         </div>
       )}
 
