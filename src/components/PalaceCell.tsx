@@ -297,7 +297,7 @@ export default function PalaceCell({
               background: isCurrentDaXian ? 'rgba(147,51,234,0.10)' : 'rgba(147,51,234,0.05)',
               border: `1px solid ${isCurrentDaXian ? 'rgba(147,51,234,0.3)' : 'rgba(147,51,234,0.15)'}`,
             }}>
-              {dxYearMap![branch]}
+              {dxYearMap![branch]}{birthYear ? ` ${dxYearMap![branch] - birthYear + 1}岁` : ''}
             </span>
           )}
         </div>
