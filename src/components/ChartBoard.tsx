@@ -131,12 +131,12 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
     const dx = chart.daXians[daXianIndex];
     palaceOverlays = getPalaceOverlay(dx.palaceBranch);
     overlayPrefix = '限·';
-    // 仅大限覆盖的10个宫位显示对应公历年份
+    // 仅大限覆盖的10个宫位显示对应公历年份（按年支对应宫位，与流年逻辑一致）
     const startYear = chart.birthInfo.year + dx.startAge - 1;
     const map: Record<number, number> = {};
     for (let k = 0; k < 10; k++) {
-      const idx = (daXianIndex + k) % chart.daXians.length;
-      map[chart.daXians[idx].palaceBranch] = startYear + k;
+      const y = startYear + k;
+      map[getYearBranch(y)] = y;
     }
     dxYearMap = map;
   } else if (timeView === 'liunian') {
