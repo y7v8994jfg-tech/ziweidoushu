@@ -178,8 +178,8 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
           gridTemplateColumns: 'repeat(4, 1fr)',
           gridTemplateRows: 'repeat(4, auto)',
           gap: '1px',
-          background: 'var(--t-border)',
-          border: '1px solid var(--t-border)',
+          background: 'var(--bdr)',
+          border: '1px solid var(--bdr)',
           boxShadow: '0 4px 32px rgba(0,0,0,0.15)',
         }}
       >
