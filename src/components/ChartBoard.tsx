@@ -126,13 +126,14 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   };
   let palaceOverlays: Record<number, string> | null = null;
   let overlayPrefix = '';
-  let daxianYearLabel: string | undefined;
+  let currentDxStartYear: number | undefined;
+  let currentDxBranch: number | undefined;
   if (timeView === 'daxian' && chart.daXians && daXianIndex < chart.daXians.length) {
     const dx = chart.daXians[daXianIndex];
     palaceOverlays = getPalaceOverlay(dx.palaceBranch);
     overlayPrefix = '限·';
-    // 大限对应公历年份标注
-    daxianYearLabel = `${chart.birthInfo.year + dx.startAge}~${chart.birthInfo.year + dx.endAge}`;
+    currentDxStartYear = chart.birthInfo.year + dx.startAge - 1;
+    currentDxBranch = dx.palaceBranch;
   } else if (timeView === 'liunian') {
     palaceOverlays = getPalaceOverlay(getYearBranch(liunianYear));
     overlayPrefix = '年·';
@@ -199,7 +200,8 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                 overlayLabel={overlayLabel}
                 onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, timeView)}
                 overlayPalaceName={palaceOverlays ? overlayPrefix + palaceOverlays[branch] : undefined}
-                daxianYearLabel={daxianYearLabel}
+                currentDxStartYear={currentDxStartYear}
+                currentDxBranch={currentDxBranch}
                 birthYear={chart.birthInfo.year}
               />
             </div>
