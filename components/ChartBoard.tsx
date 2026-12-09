@@ -195,6 +195,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                 overlayLabel={overlayLabel}
                 onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, timeView)}
                 overlayPalaceName={palaceOverlays ? overlayPrefix + palaceOverlays[branch] : undefined}
+                birthYear={chart.birthInfo.year}
               />
             </div>
           );
