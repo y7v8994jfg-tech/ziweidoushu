@@ -26,6 +26,8 @@ interface PalaceCellProps {
   onSiHuaClick?: (starName: string, siHua: string) => void;
   /** 叠加宫名：大限/流年的十二宫名（如 '限·命'、'年·兄'） */
   overlayPalaceName?: string;
+  /** 出生年份（公历），用于将大限虚岁转换为公历年份 */
+  birthYear?: number;
 }
 
 const SIHUA_STYLES: Record<string, string> = {
@@ -81,9 +83,16 @@ const SiHuaBadge = ({
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, delay = 0,
   overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen, overlayPalaceName,
+  birthYear,
 }: PalaceCellProps) {
   const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
+
+  // 大限虚岁 → 公历年份
+  let daXianYears: string | null = null;
+  if (daXianAge && birthYear) {
+    daXianYears = `${birthYear + daXianAge[0] - 1}–${birthYear + daXianAge[1] - 1}`;
+  }
 
   const majorStars = stars.filter(s => s.type === 'major');
   const luckyStars = stars.filter(s => s.type === 'lucky');
@@ -120,15 +129,18 @@ export default function PalaceCell({
           : 'none',
       }}
     >
-      {/* 大限年龄 */}
+      {/* 大限年龄 + 公历年份 */}
       {daXianAge && (
         <div className={clsx(
-          'absolute top-1 right-1 text-[9px] font-mono tabular-nums',
+          'absolute top-1 right-1 text-[9px] font-mono tabular-nums text-right',
           isCurrentDaXian ? 'text-purple-400' : ''
         )}
           style={!isCurrentDaXian ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}
         >
-          {daXianAge[0]}–{daXianAge[1]}
+          <div>{daXianAge[0]}–{daXianAge[1]}岁</div>
+          {daXianYears && (
+            <div className="text-[8px] opacity-90">{daXianYears}</div>
+          )}
         </div>
       )}
 
