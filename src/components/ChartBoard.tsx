@@ -103,6 +103,21 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
     ? currentDx.palaceBranch
     : chart.lunarInfo.yearBranch;
 
+  // 流月计算（iztro算法）：流年地支逆数到生月，再顺数到生时=正月所在宫，之后每月一宫
+  const liuMonthMap: Record<number, number> = (() => {
+    if (timeView !== 'liunian') return {};
+    const yearlyIdx = ((liunianYear - 4) % 12 + 12) % 12;
+    const birthMonthAbs = Math.abs(chart.lunarInfo.lunarMonth);
+    const leapAdj = chart.lunarInfo.isLeapMonth && chart.lunarInfo.lunarDay > 15 ? 1 : 0;
+    const hourIdx = chart.birthInfo.hour;
+    const map: Record<number, number> = {};
+    for (let m = 1; m <= 12; m++) {
+      const p = ((yearlyIdx - (birthMonthAbs + leapAdj) + hourIdx + m) % 12 + 12) % 12;
+      map[p] = m;
+    }
+    return map;
+  })();
+
   const handlePalaceClick = (branch: number) => {
     const isDeselecting = selectedBranch === branch;
     setSelectedBranch(prev => prev === branch ? null : branch);
@@ -206,7 +221,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                 onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, timeView)}
                 overlayPalaceName={palaceOverlays ? overlayPrefix + palaceOverlays[branch] : undefined}
                 dxYearMap={dxYearMap}
-                liuMonth={timeView === 'liunian'}
+                liuMonthMap={timeView === 'liunian' ? liuMonthMap : undefined}
                 birthYear={chart.birthInfo.year}
               />
             </div>
