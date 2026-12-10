@@ -135,7 +135,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   const getPalaceOverlay = (B: number): Record<number, string> => {
     const overlays: Record<number, string> = {};
     for (let b = 0; b < 12; b++) {
-      overlays[b] = PALACE_NAMES_ORDER[(b - B + 12) % 12];
+      overlays[b] = PALACE_NAMES_ORDER[(B - b + 12) % 12];
     }
     return overlays;
   };
