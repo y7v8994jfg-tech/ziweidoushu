@@ -48,6 +48,9 @@ const BIRTH_SI_HUA_LABEL: Record<string, string> = {
   '禄': 'A', '权': 'B', '科': 'C', '忌': 'D',
 };
 
+/** 流月农历名称映射：1→正月, 2→二月 ... 11→冬月, 12→腊月 */
+const LUNAR_MONTH_NAMES = ['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
+
 /** 选中宫位时，星名文字背景色（四化飞星） */
 const SIHUA_STAR_BG: Record<string, string> = {
   '禄': 'bg-emerald-500/25 text-emerald-200 rounded px-1',
@@ -226,7 +229,7 @@ export default function PalaceCell({
                   : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-sky-500/70',
               )}>
                 {s.name}
-                {s.siHua && <SiHuaBadge siHua={s.siHua} />}
+                {s.siHua && <SiHuaBadge siHua={s.siHua} displayLabel={BIRTH_SI_HUA_LABEL[s.siHua]} />}
                 {overlaySiHua && (
                   <SiHuaBadge
                     siHua={overlaySiHua}
@@ -256,7 +259,7 @@ export default function PalaceCell({
                   ? SIHUA_STAR_BG[ovl]
                   : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-red-500/60',
               )}>
-                {s.name}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} />}
+                {s.name}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} displayLabel={BIRTH_SI_HUA_LABEL[s.siHua]} />}
               </span>
             );
           })}
@@ -275,7 +278,7 @@ export default function PalaceCell({
                   ? SIHUA_STAR_BG[ovl]
                   : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : '',
               )} style={!ovl && !(s.siHua && showBg) ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}>
-                {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} />}
+                {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} displayLabel={BIRTH_SI_HUA_LABEL[s.siHua]} />}
               </span>
             );
           })}
@@ -321,7 +324,7 @@ export default function PalaceCell({
               background: 'rgba(56,189,248,0.08)',
               border: '1px solid rgba(56,189,248,0.2)',
             }}>
-              {liuMonthMap[branch]}月
+              {LUNAR_MONTH_NAMES[liuMonthMap[branch]]}
             </span>
           )}
         </div>

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ZiweiChart, Palace, Star } from '@/lib/ziwei/types';
-import { BRANCHES, STEMS, PALACE_NAMES_ORDER } from '@/lib/ziwei/constants';
+import { BRANCHES, STEMS, PALACE_NAMES_ORDER, SI_HUA_TABLE } from '@/lib/ziwei/constants';
 import { boshiShenName, jiangQianShenName, suiQianShenName } from '@/lib/ziwei/shier-shen';
 import PalaceCell from './PalaceCell';
 import TimeNav, { type TimeView, getYearStemIndex, getYearBranch, buildSiHuaOverlay } from './TimeNav';
@@ -52,6 +52,87 @@ function getSanFangSiZheng(branch: number): [number, number, number, number] {
 }
 
 const ANIMATION_ORDER = [5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4];
+
+// ── 自化箭头数据 ──
+interface SelfSihuaArrow {
+  fromBranch: number;
+  toBranch?: number;        // 向心：对宫 branch
+  borderPoint?: [number, number]; // 离心：边框端点 (%)
+  kind: '向心' | '离心';
+  starName: string;
+  sihuaType: 'A' | 'B' | 'C' | 'D';
+}
+
+const SIA_COLORS: Record<string, string> = { A: '#22c55e', B: '#a855f7', C: '#3b82f6', D: '#ef4444' };
+
+/** 离心箭头外边框端点（百分比坐标） */
+const BRANCH_BORDER_POINTS: Record<number, [number, number]> = {
+  6:  [0, 12.5],     // 寅 → 左边框
+  7:  [0, 12.5],    // 卯 → 左边框
+  8:  [100, 12.5],   // 辰 → 右边框
+  9:  [100, 37.5],   // 巳 → 右边框
+  10: [75, 0],       // 午 → L形：右→上
+  11: [75, 0],       // 未 → L形：右→上
+  0:  [62.5, 100],   // 申 → 下边框
+  1:  [37.5, 100],   // 酉 → 下边框
+  2:  [12.5, 100],   // 戌 → 下边框
+  3:  [0, 62.5],     // 亥 → 左边框
+  4:  [25, 100],     // 子 → L形：右→下
+  5:  [25, 100],     // 丑 → L形：右→下
+};
+
+/** 离心L形拐点 x 坐标（子丑午未四角，向右起始后拐弯） */
+const BRANCH_BEND_X: Record<number, number> = {
+  4: 50,    // 子：右边界 x=50
+  5: 50,    // 丑：右边界 x=50
+  10: 75,   // 午：右边界 x=75
+  11: 75,   // 未：右边界 x=75
+};
+
+/** L形离心：子丑向下/午未向上 */
+const BRANCH_BEND_DIR: Record<number, 1 | -1> = {
+  4: 1, 5: 1,     // 子丑 → 向下
+  10: -1, 11: -1, // 午未 → 向上
+};
+
+/** 计算所有宫位的自化箭头（向心 + 离心） */
+function computeSelfSihuaArrows(chart: ZiweiChart): SelfSihuaArrow[] {
+  const arrows: SelfSihuaArrow[] = [];
+  const palaceMap: Record<number, Palace> = {};
+  chart.palaces.forEach(p => { palaceMap[p.branch] = p; });
+
+  for (const palace of chart.palaces) {
+    const B = palace.branch;
+    const opp = (B + 6) % 12;
+    const targets = SI_HUA_TABLE[palace.stem];
+    if (!targets) continue;
+    const oppPalace = palaceMap[opp];
+    const oppStarNames = new Set(oppPalace?.stars.map(s => s.name) || []);
+    const selfStarNames = new Set(palace.stars.map(s => s.name) || []);
+
+    const T: string[] = ['A', 'B', 'C', 'D'];
+    for (let ti = 0; ti < targets.length; ti++) {
+      const starName = targets[ti];
+      const st = T[ti] as 'A' | 'B' | 'C' | 'D';
+      // 向心：四化飞到对宫
+      if (oppStarNames.has(starName)) {
+        arrows.push({ fromBranch: B, toBranch: opp, kind: '向心', starName, sihuaType: st });
+      }
+      // 离心：四化飞回本宫
+      if (selfStarNames.has(starName)) {
+        arrows.push({ fromBranch: B, kind: '离心', starName, sihuaType: st });
+      }
+    }
+  }
+  // 去重：同一宫位同方向只画一条
+  const seen = new Set<string>();
+  return arrows.filter(a => {
+    const key = `${a.fromBranch}-${a.kind}-${a.toBranch ?? 'border'}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHuaClick }: ChartBoardProps) {
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
@@ -127,8 +208,8 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
     }
   };
 
-  // 三方四正
-  const sanFangBranches = selectedBranch !== null ? getSanFangSiZheng(selectedBranch) : null;
+  // 三方四正（仅本命盘视图；大限/流年取消点击宫位查看三方四正，但保留飞星四化）
+  const sanFangBranches = selectedBranch !== null && timeView === 'mingpan' ? getSanFangSiZheng(selectedBranch) : null;
   const sanFangSet = sanFangBranches ? new Set(sanFangBranches) : null;
 
   // 宫位叠加：大限/流年命宫 → 各宫位对应的十二宫名
@@ -139,6 +220,9 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
     }
     return overlays;
   };
+
+  // ★ 自化箭头（仅大限视图）
+  const selfSihuaArrows = timeView === 'daxian' ? computeSelfSihuaArrows(chart) : [];
   let palaceOverlays: Record<number, string> | null = null;
   let overlayPrefix = '';
   let dxYearMap: Record<number, number> | undefined;
@@ -270,7 +354,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
 
         {/* ── 三方四正 SVG 连线（绝对定位在 grid 内部，受 overflow:hidden 裁切） ── */}
         <AnimatePresence>
-          {sanFangBranches !== null && (
+          {sanFangBranches !== null && timeView === 'mingpan' && (
             <motion.div
               key={`sf-${selectedBranch}`}
               initial={{ opacity: 0 }}
@@ -343,6 +427,95 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* ★ 自化箭头 SVG overlay（仅大限视图） */}
+        {selfSihuaArrows.length > 0 && (
+          <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 5 }}>
+            <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+              <defs>
+                {(['A','B','C','D'] as const).map(t => (
+                  <marker key={t} id={`ss-a-${t}`} markerWidth="6" markerHeight="5" refX="5" refY="2.5"
+                    orient="auto" markerUnits="userSpaceOnUse">
+                    <polygon points="0 0, 6 2.5, 0 5" fill={SIA_COLORS[t]} />
+                  </marker>
+                ))}
+              </defs>
+              {selfSihuaArrows.map((arrow, idx) => {
+                const p0 = BRANCH_SVG_POS[arrow.fromBranch];
+                if (arrow.kind === '向心' && arrow.toBranch !== undefined) {
+                  const p1 = BRANCH_SVG_POS[arrow.toBranch];
+                  return (
+                    <g key={idx}>
+                      <line
+                        x1={`${p0[0]}%`} y1={`${p0[1]}%`}
+                        x2={`${p1[0]}%`} y2={`${p1[1]}%`}
+                        stroke={SIA_COLORS[arrow.sihuaType]}
+                        strokeWidth="1.5"
+                        strokeDasharray="4,3"
+                        markerEnd={`url(#ss-a-${arrow.sihuaType})`}
+                      />
+                      <text x={`${p1[0]}%`} y={`${p1[1] - 3}%`}
+                        style={{ fontSize: '11px', fill: SIA_COLORS[arrow.sihuaType], fontWeight: 'bold' }}
+                        textAnchor="middle" dominantBaseline="middle">{arrow.sihuaType}</text>
+                    </g>
+                  );
+                } else if (arrow.kind === '离心') {
+                  const bp = BRANCH_BORDER_POINTS[arrow.fromBranch];
+                  if (bp) {
+                    const isLPath = arrow.fromBranch in BRANCH_BEND_X;
+                    if (isLPath) {
+                      // L 形：从星辰中心→向右到右边界→90°拐向（子丑向下/午未向上）→外边框
+                      const bendX = BRANCH_BEND_X[arrow.fromBranch];
+                      const dir = BRANCH_BEND_DIR[arrow.fromBranch]; // 1=向下, -1=向上
+                      const endY = dir === 1 ? 100 : 0;
+                      // 多线错开：同分支多个离心箭头按序号偏移
+                      const sibs = selfSihuaArrows.filter(a => a.fromBranch === arrow.fromBranch && a.kind === '离心');
+                      const sibIdx = sibs.indexOf(arrow);
+                      const offset = sibIdx * 3;
+                      const bx = bendX + offset;
+                      const lPath = `M${p0[0]}%,${p0[1]}% L${bx}%,${p0[1]}% L${bx}%,${endY}%`;
+                      const labelY = endY === 100 ? endY - 3 : endY + 3;
+                      return (
+                        <g key={idx}>
+                          <path
+                            d={lPath}
+                            fill="none"
+                            stroke={SIA_COLORS[arrow.sihuaType]}
+                            strokeWidth="1.5"
+                            strokeDasharray="4,3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            markerEnd={`url(#ss-a-${arrow.sihuaType})`}
+                          />
+                          <text x={`${bx}%`} y={`${labelY}%`}
+                            style={{ fontSize: '11px', fill: SIA_COLORS[arrow.sihuaType], fontWeight: 'bold' }}
+                            textAnchor="middle" dominantBaseline="middle">{arrow.sihuaType}</text>
+                        </g>
+                      );
+                    }
+                    // 其他离心：直线到边框
+                    return (
+                      <g key={idx}>
+                        <line
+                          x1={`${p0[0]}%`} y1={`${p0[1]}%`}
+                          x2={`${bp[0]}%`} y2={`${bp[1]}%`}
+                          stroke={SIA_COLORS[arrow.sihuaType]}
+                          strokeWidth="1.5"
+                          strokeDasharray="4,3"
+                          markerEnd={`url(#ss-a-${arrow.sihuaType})`}
+                        />
+                        <text x={`${bp[0]}%`} y={`${bp[1] + 3}%`}
+                          style={{ fontSize: '11px', fill: SIA_COLORS[arrow.sihuaType], fontWeight: 'bold' }}
+                          textAnchor="middle" dominantBaseline="middle">{arrow.sihuaType}</text>
+                      </g>
+                    );
+                  }
+                }
+                return null;
+              })}
+            </svg>
+          </div>
+        )}
       </div>
 
       {/* 图例 */}
@@ -361,7 +534,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
           <span key={h} className={`border px-1.5 py-0.5 rounded-full font-medium ${c}`}>{h}</span>
         ))}
         <span className="px-1.5 py-0.5 rounded-full" style={{ color: 'var(--t-faint)', border: '1px solid var(--t-border)' }}>
-          点击宫位看三方四正
+          {timeView === 'mingpan' ? '点击宫位看三方四正' : '点击宫位查看详情'}
         </span>
       </motion.div>
     </div>

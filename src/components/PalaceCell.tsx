@@ -32,6 +32,8 @@ interface PalaceCellProps {
   dxYearMap?: Record<number, number>;
   /** 流年视图：宫位支索引→流月月份(1-12)的映射 */
   liuMonthMap?: Record<number, number>;
+  /** 高亮宫位支索引（传入时覆盖 palace.isCurrentDaXian 的高亮效果） */
+  highlightBranch?: number;
 }
 
 const SIHUA_STYLES: Record<string, string> = {
@@ -40,6 +42,14 @@ const SIHUA_STYLES: Record<string, string> = {
   '科': 'text-blue-400 bg-blue-500/10 border-blue-500/30',
   '忌': 'text-red-400 bg-red-500/10 border-red-500/30',
 };
+
+/** 生年四化显示映射：禄→A, 权→B, 科→C, 忌→D */
+const BIRTH_SI_HUA_LABEL: Record<string, string> = {
+  '禄': 'A', '权': 'B', '科': 'C', '忌': 'D',
+};
+
+/** 流月农历名称映射：1→正月, 2→二月 ... 11→冬月, 12→腊月 */
+const LUNAR_MONTH_NAMES = ['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
 
 /** 选中宫位时，星名文字背景色（四化飞星） */
 const SIHUA_STAR_BG: Record<string, string> = {
@@ -61,11 +71,13 @@ const SiHuaBadge = ({
   siHua,
   overlay,
   label,
+  displayLabel,
   onClick,
 }: {
   siHua: string;
   overlay?: boolean;
   label?: string;
+  displayLabel?: string;
   onClick?: (e: React.MouseEvent) => void;
 }) => {
   return (
@@ -79,7 +91,7 @@ const SiHuaBadge = ({
       onClick={onClick}
     >
       {overlay && label && <span className="mr-px opacity-70">{label}</span>}
-      {siHua}
+      {displayLabel ?? siHua}
     </span>
   );
 };
@@ -87,9 +99,13 @@ const SiHuaBadge = ({
 export default function PalaceCell({
   palace, onClick, onStarClick, isSelected, isSanFang, delay = 0,
   overlayStarSiHua, overlayLabel, onSiHuaClick, shierShen, overlayPalaceName,
-  birthYear, dxYearMap, liuMonthMap,
+  birthYear, dxYearMap, liuMonthMap, highlightBranch,
 }: PalaceCellProps) {
-  const { branch, stem, name, stars, daXianAge, isCurrentDaXian, isMingGong, isShenGong } = palace;
+  const { branch, stem, name, stars, daXianAge, isMingGong, isShenGong } = palace;
+  // 高亮逻辑：highlightBranch 传入时覆盖 palace.isCurrentDaXian
+  const isCurrentDx = highlightBranch !== undefined
+    ? (branch === highlightBranch)
+    : palace.isCurrentDaXian;
   const ganzhi = `${STEMS[stem]}${BRANCHES[branch]}`;
 
   const majorStars = stars.filter(s => s.type === 'major');
@@ -110,7 +126,7 @@ export default function PalaceCell({
       style={{
         minHeight: '90px',
         border: '1px solid var(--bdr)',
-        background: isCurrentDaXian
+        background: isCurrentDx
           ? 'rgba(147,51,234,0.08)'
           : isSelected
           ? 'rgba(37,99,235,0.18)'
@@ -119,7 +135,7 @@ export default function PalaceCell({
           : isMingGong
           ? 'rgba(212,168,67,0.04)'
           : 'transparent',
-        boxShadow: isCurrentDaXian
+        boxShadow: isCurrentDx
           ? 'inset 3px 0 0 rgba(147,51,234,0.5)'
           : isSelected
           ? 'inset 0 0 0 1.5px rgba(37,99,235,0.7)'
@@ -132,9 +148,9 @@ export default function PalaceCell({
       {daXianAge && (
         <div className={clsx(
           'absolute top-1 right-1 text-[9px] font-mono tabular-nums text-right',
-          isCurrentDaXian ? 'text-purple-400' : ''
+          isCurrentDx ? 'text-purple-400' : ''
         )}
-          style={!isCurrentDaXian ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}
+          style={!isCurrentDx ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}
         >
           <div>{daXianAge[0]}–{daXianAge[1]}岁</div>
         </div>
@@ -183,7 +199,7 @@ export default function PalaceCell({
               )}>
                 {star.name}
               </span>
-              {star.siHua && <SiHuaBadge siHua={star.siHua} />}
+              {star.siHua && <SiHuaBadge siHua={star.siHua} displayLabel={BIRTH_SI_HUA_LABEL[star.siHua]} />}
               {overlaySiHua && (
                 <SiHuaBadge
                   siHua={overlaySiHua}
@@ -213,7 +229,7 @@ export default function PalaceCell({
                   : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-sky-500/70',
               )}>
                 {s.name}
-                {s.siHua && <SiHuaBadge siHua={s.siHua} />}
+                {s.siHua && <SiHuaBadge siHua={s.siHua} displayLabel={BIRTH_SI_HUA_LABEL[s.siHua]} />}
                 {overlaySiHua && (
                   <SiHuaBadge
                     siHua={overlaySiHua}
@@ -243,7 +259,7 @@ export default function PalaceCell({
                   ? SIHUA_STAR_BG[ovl]
                   : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : 'text-red-500/60',
               )}>
-                {s.name}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} />}
+                {s.name}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} displayLabel={BIRTH_SI_HUA_LABEL[s.siHua]} />}
               </span>
             );
           })}
@@ -262,7 +278,7 @@ export default function PalaceCell({
                   ? SIHUA_STAR_BG[ovl]
                   : s.siHua && showBg ? SIHUA_STAR_BG[s.siHua] : '',
               )} style={!ovl && !(s.siHua && showBg) ? { color: 'var(--t-faint)', opacity: 0.75 } : undefined}>
-                {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} />}
+                {s.name}{s.brightnessRaw ? `[${s.brightnessRaw}]` : ''}{ovl ? <SiHuaBadge siHua={ovl} overlay label={overlayLabel} /> : s.siHua && <SiHuaBadge siHua={s.siHua} displayLabel={BIRTH_SI_HUA_LABEL[s.siHua]} />}
               </span>
             );
           })}
@@ -295,9 +311,9 @@ export default function PalaceCell({
           )}
           {dxYearMap?.[branch] !== undefined && (
             <span className="text-[8px] px-1 rounded font-mono" style={{
-              color: isCurrentDaXian ? '#c084fc' : '#9089a7',
-              background: isCurrentDaXian ? 'rgba(147,51,234,0.10)' : 'rgba(147,51,234,0.05)',
-              border: `1px solid ${isCurrentDaXian ? 'rgba(147,51,234,0.3)' : 'rgba(147,51,234,0.15)'}`,
+              color: isCurrentDx ? '#c084fc' : '#9089a7',
+              background: isCurrentDx ? 'rgba(147,51,234,0.10)' : 'rgba(147,51,234,0.05)',
+              border: `1px solid ${isCurrentDx ? 'rgba(147,51,234,0.3)' : 'rgba(147,51,234,0.15)'}`,
             }}>
               {dxYearMap![branch]}{birthYear ? ` ${dxYearMap![branch] - birthYear + 1}岁` : ''}
             </span>
@@ -308,7 +324,7 @@ export default function PalaceCell({
               background: 'rgba(56,189,248,0.08)',
               border: '1px solid rgba(56,189,248,0.2)',
             }}>
-              {liuMonthMap[branch]}月
+              {LUNAR_MONTH_NAMES[liuMonthMap[branch]]}
             </span>
           )}
         </div>
